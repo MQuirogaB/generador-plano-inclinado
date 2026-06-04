@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador — Plano Inclinado | Física</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #9e9e99;
+    --accent: #dc2626;
+    --accent-bg: #fef2f2;
+    --accent2: #2563eb;
+    --accent2-bg: #eff6ff;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    line-height: 1.6;
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+
+  header { margin-bottom: 2rem; }
+  .tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-bg);
+    border-radius: 20px; padding: 3px 10px; margin-bottom: 10px;
+  }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: var(--text2); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .nivel-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nivel-btn {
+    font-size: 13px; padding: 6px 14px; border-radius: 20px;
+    border: 1.5px solid var(--border2); background: transparent;
+    color: var(--text); cursor: pointer; transition: all 0.15s; font-family: inherit;
+  }
+  .nivel-btn.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .nivel-btn:hover:not(.active) { background: var(--surface2); }
+
+  .btn-nuevo {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 18px; font-size: 14px; font-weight: 500;
+    border-radius: var(--radius-sm); border: 1px solid var(--border2);
+    background: var(--surface); color: var(--text);
+    cursor: pointer; transition: background 0.15s; font-family: inherit;
+  }
+  .btn-nuevo:hover { background: var(--surface2); }
+  .btn-nuevo:active { transform: scale(0.98); }
+
+  .card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem;
+  }
+  .card-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+  }
+  #enunciado { font-size: 16px; line-height: 1.75; margin-bottom: 1.25rem; }
+
+  /* Diagrama SVG */
+  .diagrama-wrap {
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 1rem; margin-bottom: 1.25rem; text-align: center;
+  }
+  .diagrama-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  }
+  #diagrama svg { max-width: 100%; height: auto; }
+
+  .datos-box {
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 0.875rem 1rem; margin-bottom: 1.25rem;
+  }
+  .datos-box-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  }
+  #datos { display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 15px; }
+
+  .pregunta-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+  #pregunta { font-size: 15px; font-weight: 600; }
+
+  .sol-toggle { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+  .btn-sol {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; padding: 7px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2); background: transparent;
+    cursor: pointer; color: var(--text); transition: background 0.15s; font-family: inherit;
+  }
+  .btn-sol:hover { background: var(--surface2); }
+  .hint { font-size: 12px; color: var(--text3); }
+
+  #solucion-panel { display: none; }
+
+  .pasos-lista { list-style: none; padding: 0; }
+  .paso {
+    display: flex; gap: 12px; margin-bottom: 1rem;
+    padding-bottom: 1rem; border-bottom: 0.5px solid var(--border);
+  }
+  .paso:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .paso-num {
+    flex-shrink: 0;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--text); color: var(--surface);
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+  }
+  .paso-content { flex: 1; }
+  .paso-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; color: var(--text2); }
+  .paso-formula {
+    font-family: 'Courier New', monospace; font-size: 14px;
+    background: var(--surface2); border-radius: 6px;
+    padding: 6px 10px; margin: 5px 0; display: inline-block;
+  }
+  .paso-calc { font-size: 14px; line-height: 1.7; }
+
+  .resultado-final {
+    margin-top: 1rem; padding: 1rem;
+    background: var(--green-bg); border-radius: var(--radius-sm);
+    border: 1px solid rgba(22,163,74,0.2);
+  }
+  .resultado-final-label { font-size: 12px; color: var(--green); font-weight: 600; margin-bottom: 4px; }
+  #resultado { font-size: 20px; font-weight: 700; color: var(--green); }
+
+  .footer-btns { margin-top: 1.5rem; display: flex; gap: 8px; flex-wrap: wrap; }
+  .footer-btn {
+    font-size: 12px; padding: 6px 13px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: transparent;
+    cursor: pointer; color: var(--text2); transition: background 0.15s; font-family: inherit;
+  }
+  .footer-btn:hover { background: var(--surface); color: var(--text); }
+
+  footer { margin-top: 2.5rem; text-align: center; font-size: 12px; color: var(--text3); }
+  footer a { color: var(--text3); text-decoration: none; }
+  footer a:hover { color: var(--text2); }
+
+  svg.icon { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  @media print {
+    .controls, .sol-toggle, .footer-btns, footer { display: none !important; }
+    #solucion-panel { display: block !important; }
+    body { background: white; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+  }
+  .tog-btn {
+    font-size: 12px; font-weight: 700; padding: 4px 11px;
+    border-radius: 20px; border: 1.5px solid var(--tog-color);
+    background: transparent; color: var(--tog-color);
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+    opacity: 0.45;
+  }
+  .tog-btn.tog-active { background: var(--tog-color); color: #fff; opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="tag">Dinámica · 4º ESO / 1º Bach</div>
+    <h1>Plano Inclinado con Rozamiento</h1>
+    <p class="subtitle">Problemas aleatorios con diagrama de fuerzas y solución paso a paso</p>
+  </header>
+
+  <div class="controls">
+    <div class="nivel-btns">
+      <button class="nivel-btn active" onclick="setNivel('basico')" id="btn-basico">Sin rozamiento</button>
+      <button class="nivel-btn" onclick="setNivel('completo')" id="btn-completo">Con rozamiento</button>
+      <button class="nivel-btn" onclick="setNivel('aleatorio')" id="btn-aleatorio">Aleatorio</button>
+    </div>
+    <button class="btn-nuevo" onclick="generar()">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+      Nuevo problema
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Enunciado</div>
+    <p id="enunciado"></p>
+
+    <div class="diagrama-wrap">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div class="diagrama-label" style="margin:0;">Diagrama de fuerzas</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button onclick="toggleVec('p')"  id="tog-p"  class="tog-btn tog-active" style="--tog-color:#dc2626;">P</button>
+          <button onclick="toggleVec('n')"  id="tog-n"  class="tog-btn tog-active" style="--tog-color:#2563eb;">N</button>
+          <button onclick="toggleVec('px')" id="tog-px" class="tog-btn tog-active" style="--tog-color:#f59e0b;">Px</button>
+          <button onclick="toggleVec('py')" id="tog-py" class="tog-btn tog-active" style="--tog-color:#7c3aed;">Py</button>
+          <button onclick="toggleVec('fr')" id="tog-fr" class="tog-btn" style="--tog-color:#16a34a;">Fr</button>
+          <button onclick="toggleZoom()" id="btn-zoom" class="tog-btn" style="--tog-color:#6b7280;">🔍 Zoom</button>
+        </div>
+      </div>
+      <div id="diagrama"></div>
+      <div id="zoom-panel" style="display:none; margin-top:10px; border-top:0.5px solid var(--border); padding-top:10px;">
+        <div class="diagrama-label" style="margin-bottom:6px;">Descomposición de fuerzas (zoom)</div>
+        <div id="diagrama-zoom"></div>
+      </div>
+    </div>
+
+    <div class="datos-box">
+      <div class="datos-box-label">Datos</div>
+      <div id="datos"></div>
+    </div>
+
+    <div class="pregunta-label">Pregunta</div>
+    <p id="pregunta"></p>
+  </div>
+
+  <div class="sol-toggle">
+    <button class="btn-sol" onclick="toggleSolucion()">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="btn-sol-label">Ver solución</span>
+    </button>
+    <span class="hint">Intenta resolverlo primero</span>
+  </div>
+
+  <div class="card" id="solucion-panel">
+    <div class="card-label">Solución paso a paso</div>
+    <ul class="pasos-lista" id="pasos"></ul>
+    <div class="resultado-final">
+      <div class="resultado-final-label">Resultado</div>
+      <div id="resultado"></div>
+    </div>
+  </div>
+
+  <div class="footer-btns">
+    <button class="footer-btn" onclick="window.print()">🖨️ Imprimir</button>
+    <button class="footer-btn" onclick="copiarEnunciado()">📋 Copiar enunciado</button>
+  </div>
+
+  <footer>
+    <p>Creado por <a href="https://miguelquiroga.es" target="_blank">Miguel Quiroga</a> · <a href="https://www.instagram.com/eldelafisicaylaquimica/" target="_blank">@eldelafisicaylaquimica</a></p>
+  </footer>
+
+</div>
+
+<script>
+const g = 9.8;
+let nivelActual = 'basico';
+let solVisible = false;
+let prob = {};
+let vecVisible = { p: true, n: true, px: true, py: true, fr: false };
+let zoomVisible = false;
+
+function toggleVec(key) {
+  // Fr solo disponible si el problema tiene rozamiento
+  if (key === 'fr' && !prob.conRoz) return;
+  vecVisible[key] = !vecVisible[key];
+  const btn = document.getElementById('tog-' + key);
+  btn.classList.toggle('tog-active', vecVisible[key]);
+  renderDiagramas();
+}
+
+function toggleZoom() {
+  zoomVisible = !zoomVisible;
+  const btn = document.getElementById('btn-zoom');
+  btn.classList.toggle('tog-active', zoomVisible);
+  document.getElementById('zoom-panel').style.display = zoomVisible ? 'block' : 'none';
+  if (zoomVisible) renderDiagramas();
+}
+
+function renderDiagramas() {
+  if (!prob.angulo) return;
+  document.getElementById('diagrama').innerHTML = diagramaSVG(prob.angulo, prob.conRoz, vecVisible);
+  if (zoomVisible) document.getElementById('diagrama-zoom').innerHTML = zoomSVG(prob.angulo);
+}
+
+const contextos = [
+  { objeto: 'Un bloque de madera', masa_desc: 'kg' },
+  { objeto: 'Una caja', masa_desc: 'kg' },
+  { objeto: 'Un trineo', masa_desc: 'kg' },
+  { objeto: 'Un objeto metálico', masa_desc: 'kg' },
+  { objeto: 'Una piedra', masa_desc: 'kg' },
+];
+
+function rand(min, max) { return Math.round(Math.random() * (max - min) + min); }
+function r2(v) { return Math.round(v * 100) / 100; }
+function deg2rad(d) { return d * Math.PI / 180; }
+
+function setNivel(n) {
+  nivelActual = n;
+  ['basico','completo','aleatorio'].forEach(id => {
+    const b = document.getElementById('btn-' + id);
+    b.classList.toggle('active', id === n);
+  });
+  generar();
+}
+
+function diagramaSVG(angulo, conRozamiento, v) {
+  const W = 380, H = 240;
+  const rad = deg2rad(angulo);
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+
+  const margen = 60;
+  const baseX0 = margen, baseY = H - margen;
+  const baseX1 = W - margen;
+  const baseLen = baseX1 - baseX0;
+  const topY = baseY - baseLen * Math.tan(rad);
+  const escala = topY < margen ? (baseY - margen) / (baseY - topY) : 1;
+  const bLen = baseLen * escala;
+  const bx0 = baseX0, by0 = baseY;
+  const bx1 = baseX0 + bLen, by1 = baseY;
+  const tx = baseX0, ty = baseY - bLen * Math.tan(rad);
+
+  const hipDx = bx1 - tx, hipDy = by1 - ty;
+  const hx = tx + hipDx * 0.50, hy = ty + hipDy * 0.50;
+  const fLen = Math.min(60, bLen * 0.28);
+  const bw = 32, bh = 20;
+
+  const corners = [
+    [-bw/2, -bh/2], [bw/2, -bh/2], [bw/2, bh/2], [-bw/2, bh/2]
+  ].map(([x, y]) => [hx + x*cos + y*sin, hy + x*sin - y*cos]);
+  const poly = corners.map(p => p.join(',')).join(' ');
+
+  // Peso vertical hacia abajo
+  const Pex = hx, Pey = hy + fLen;
+  // Px: paralela al plano, cuesta abajo (cos, sin)
+  const Pxex = hx + cos * fLen * 0.75, Pxey = hy + sin * fLen * 0.75;
+  // N: perpendicular al plano, saliendo (sin, -cos)
+  const Nex = hx + sin * fLen, Ney = hy - cos * fLen;
+  // Py: perpendicular al plano, hacia la superficie (-sin, cos)
+  const Pyex = hx - sin * fLen * 0.65, Pyey = hy + cos * fLen * 0.65;
+  // Fr: cuesta arriba (-cos, -sin)
+  const Frex = hx - cos * fLen * 0.60, Frey = hy - sin * fLen * 0.60;
+
+  const defs = ['#dc2626','#2563eb','#16a34a','#f59e0b','#7c3aed'].map(c => `
+    <marker id="arr-${c.replace('#','')}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="${c}"/>
+    </marker>`).join('');
+
+  const arrow = (x1,y1,x2,y2,color,label,lx,ly) => `
+    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+          stroke="${color}" stroke-width="2.2" marker-end="url(#arr-${color.replace('#','')})"/>
+    <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="${color}" font-size="12"
+          font-weight="700" font-family="sans-serif">${label}</text>`;
+
+  // Ángulo α: esquina inferior derecha (bx1,by1), entre la base y la hipotenusa
+  // Desde bx1,by1: la base va hacia la IZQUIERDA (-1,0), la hipotenusa va hacia (-cos,-sin)
+  // El arco va desde el punto en la base hasta el punto en la hipotenusa, sentido antihorario (sweep=0 en SVG = antihorario)
+  const arcR = 28;
+  const arcStartX = bx1 - arcR;          // punto sobre la base (izquierda de bx1)
+  const arcStartY = by1;
+  const arcEndX   = bx1 - arcR * cos;    // punto sobre la hipotenusa
+  const arcEndY   = by1 - arcR * sin;
+  // Texto α: a mitad del arco, bisectriz entre base e hipotenusa desde bx1
+  // bisectriz = promedio de las dos direcciones: (-1,0) y (-cos,-sin) → (-1-cos, -sin)/2 normalizado
+  const bisX = -(1 + cos), bisY = -sin;
+  const bisLen = Math.sqrt(bisX*bisX + bisY*bisY);
+  const alphaLabelX = bx1 + (bisX/bisLen) * (arcR + 14);
+  const alphaLabelY = by1 + (bisY/bisLen) * (arcR + 14);
+
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    <defs>${defs}</defs>
+    <polygon points="${tx},${ty} ${bx1},${by1} ${bx0},${by0}"
+             fill="#e5e7eb" stroke="#9ca3af" stroke-width="1.5"/>
+    <!-- Ángulo α en esquina inferior derecha (entre base e hipotenusa) -->
+    <path d="M ${arcStartX.toFixed(1)},${arcStartY.toFixed(1)} A ${arcR} ${arcR} 0 0 0 ${arcEndX.toFixed(1)},${arcEndY.toFixed(1)}"
+          fill="none" stroke="#6b7280" stroke-width="1.3"/>
+    <text x="${alphaLabelX.toFixed(1)}" y="${alphaLabelY.toFixed(1)}"
+          fill="#6b7280" font-size="12" font-family="sans-serif" font-weight="600" text-anchor="middle">α</text>
+    <polygon points="${poly}" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/>
+    ${v.p  ? arrow(hx, hy, Pex,  Pey,  '#dc2626', 'P',  Pex+4,  Pey+4)  : ''}
+    ${v.n  ? arrow(hx, hy, Nex,  Ney,  '#2563eb', 'N',  Nex+(sin>0.5?4:-20), Ney-4) : ''}
+    ${v.px ? arrow(hx, hy, Pxex, Pxey, '#f59e0b', 'Px', Pxex+4, Pxey+4) : ''}
+    ${v.py ? arrow(hx, hy, Pyex, Pyey, '#7c3aed', 'Py', Pyex-24, Pyey+4) : ''}
+    ${(conRozamiento && v.fr) ? arrow(hx, hy, Frex, Frey, '#16a34a', 'Fr', Frex-24, Frey-4) : ''}
+  </svg>`;
+}
+
+function zoomSVG(angulo) {
+  const W = 340, H = 230;
+  const cx = W / 2, cy = H / 2 + 10;
+  const rad = deg2rad(angulo);
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const fLen = 80;
+  const bw = 36, bh = 22;
+
+  const corners = [
+    [-bw/2, -bh/2], [bw/2, -bh/2], [bw/2, bh/2], [-bw/2, bh/2]
+  ].map(([x, y]) => [cx + x*cos + y*sin, cy + x*sin - y*cos]);
+  const poly = corners.map(p => p.join(',')).join(' ');
+
+  const Pex  = cx,                      Pey  = cy + fLen;
+  const Pxex = cx + cos * fLen * 0.80,  Pxey = cy + sin * fLen * 0.80;
+  const Nex  = cx + sin * fLen,         Ney  = cy - cos * fLen;
+  const Pyex = cx - sin * fLen * 0.75,  Pyey = cy + cos * fLen * 0.75;
+
+  const axParX1 = cx - cos*95, axParY1 = cy - sin*95;
+  const axParX2 = cx + cos*95, axParY2 = cy + sin*95;
+  const axPerpX1 = cx - sin*85, axPerpY1 = cy + cos*85;
+  const axPerpX2 = cx + sin*85, axPerpY2 = cy - cos*85;
+
+  const defs = ['#dc2626','#2563eb','#f59e0b','#7c3aed'].map(c =>
+    '<marker id="z-arr-' + c.replace('#','') + '" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="' + c + '"/></marker>'
+  ).join('');
+
+  const arrow = (x1,y1,x2,y2,color,label,lx,ly) =>
+    '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + color + '" stroke-width="2.5" marker-end="url(#z-arr-' + color.replace('#','') + ')"/>' +
+    '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="' + color + '" font-size="13" font-weight="700" font-family="sans-serif">' + label + '</text>';
+
+  // Angulo recto Px perpendicular a N
+  const sq = 11;
+  const sqPts = [
+    [cx + cos*sq,          cy + sin*sq         ],
+    [cx + cos*sq + sin*sq, cy + sin*sq - cos*sq],
+    [cx + sin*sq,          cy - cos*sq         ]
+  ].map(p => p.join(',')).join(' ');
+
+  // Arco alpha entre P (abajo) y Py (hacia superficie)
+  const arcR = 24;
+  const arcPstX = cx, arcPstY = cy + arcR;           // punto en direccion P
+  const arcPyX = cx - sin*arcR, arcPyY = cy + cos*arcR; // punto en direccion Py
+  // bisectriz para label
+  const bx2 = (0 + (-sin))/2, by2 = (1 + cos)/2;
+  const bl = Math.sqrt(bx2*bx2+by2*by2)||1;
+  const alx = cx + (bx2/bl)*(arcR+16), aly = cy + (by2/bl)*(arcR+16);
+
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+    '<defs>' + defs + '</defs>' +
+    '<text x="10" y="18" fill="#9ca3af" font-size="11" font-family="sans-serif" font-weight="600">DESCOMPOSICIÓN DE FUERZAS</text>' +
+    '<line x1="' + axParX1.toFixed(1) + '" y1="' + axParY1.toFixed(1) + '" x2="' + axParX2.toFixed(1) + '" y2="' + axParY2.toFixed(1) + '" stroke="#e5e7eb" stroke-width="1.2" stroke-dasharray="5,4"/>' +
+    '<line x1="' + axPerpX1.toFixed(1) + '" y1="' + axPerpY1.toFixed(1) + '" x2="' + axPerpX2.toFixed(1) + '" y2="' + axPerpY2.toFixed(1) + '" stroke="#e5e7eb" stroke-width="1.2" stroke-dasharray="5,4"/>' +
+    '<polyline points="' + sqPts + '" fill="none" stroke="#9ca3af" stroke-width="1.3"/>' +
+    '<path d="M ' + arcPstX.toFixed(1) + ',' + arcPstY.toFixed(1) + ' A ' + arcR + ' ' + arcR + ' 0 0 0 ' + arcPyX.toFixed(1) + ',' + arcPyY.toFixed(1) + '" fill="none" stroke="#6b7280" stroke-width="1.3"/>' +
+    '<text x="' + alx.toFixed(1) + '" y="' + aly.toFixed(1) + '" fill="#6b7280" font-size="12" font-family="sans-serif" font-weight="600" text-anchor="middle">α</text>' +
+    '<polygon points="' + poly + '" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/>' +
+    arrow(cx, cy, Pex,  Pey,  '#dc2626', 'P',  Pex+5,  Pey+5) +
+    arrow(cx, cy, Nex,  Ney,  '#2563eb', 'N',  Nex+(sin>0.4?5:-24), Ney-5) +
+    arrow(cx, cy, Pxex, Pxey, '#f59e0b', 'Px', Pxex+5, Pxey+5) +
+    arrow(cx, cy, Pyex, Pyey, '#7c3aed', 'Py', Pyex-28, Pyey+5) +
+    '</svg>';
+}
+
+
+
+function generar() {
+  solVisible = false;
+  document.getElementById('solucion-panel').style.display = 'none';
+  document.getElementById('btn-sol-label').textContent = 'Ver solución';
+
+  const ctx = contextos[Math.floor(Math.random() * contextos.length)];
+  const m = rand(2, 20);
+  const angulo = rand(20, 55);
+  const rad = deg2rad(angulo);
+
+  let nivel = nivelActual;
+  if (nivel === 'aleatorio') nivel = Math.random() < 0.5 ? 'basico' : 'completo';
+
+  const conRoz = nivel === 'completo';
+  // Resetear toggle Fr: activo solo si hay rozamiento
+  vecVisible.fr = conRoz;
+  const togFr = document.getElementById('tog-fr');
+  if (togFr) {
+    togFr.classList.toggle('tog-active', conRoz);
+    togFr.style.opacity = conRoz ? '1' : '0.25';
+    togFr.style.cursor  = conRoz ? 'pointer' : 'default';
+  }
+  const mu = conRoz ? (Math.round(Math.random() * 30 + 10) / 100) : 0; // 0.10 a 0.40
+
+  // Cálculos
+  const P   = r2(m * g);
+  const Ppx = r2(P * Math.sin(rad));   // componente paralela (cuesta abajo)
+  const Ppy = r2(P * Math.cos(rad));   // componente normal
+  const N   = Ppy;
+  const Fr  = conRoz ? r2(mu * N) : 0;
+  const Fnet = r2(Ppx - Fr);
+  const a   = r2(Fnet / m);
+
+  prob = { ctx, m, angulo, mu, P, Ppx, Ppy, N, Fr, Fnet, a, conRoz };
+
+  // Enunciado
+  const enunciado = conRoz
+    ? `${ctx.objeto} de ${m} kg reposa sobre un plano inclinado ${angulo}° respecto a la horizontal. El coeficiente de rozamiento cinético entre el objeto y el plano es μ = ${mu}. El objeto se suelta desde el reposo y comienza a deslizar cuesta abajo.`
+    : `${ctx.objeto} de ${m} kg se encuentra sobre un plano inclinado ${angulo}° respecto a la horizontal. La superficie es perfectamente lisa (sin rozamiento). El objeto se suelta desde el reposo.`;
+
+  const pregunta = `¿Cuál es la aceleración del objeto al deslizar por el plano?`;
+
+  let datosHTML = `<span><strong>m</strong> = ${m} kg</span><span><strong>α</strong> = ${angulo}°</span><span><strong>g</strong> = ${g} m/s²</span>`;
+  if (conRoz) datosHTML += `<span><strong>μ</strong> = ${mu}</span>`;
+  datosHTML += `<span><strong>a</strong> = ?</span>`;
+
+  document.getElementById('enunciado').textContent = enunciado;
+  document.getElementById('pregunta').textContent = pregunta;
+  document.getElementById('datos').innerHTML = datosHTML;
+  renderDiagramas();
+
+  // Pasos
+  const pasos = [];
+
+  pasos.push({
+    titulo: 'Calcular el peso',
+    formula: 'P = m · g',
+    calc: `P = ${m} × ${g} = <strong>${P} N</strong>`
+  });
+
+  pasos.push({
+    titulo: 'Descomponer el peso en componentes',
+    formula: 'Px = P · sin(α)     Py = P · cos(α)',
+    calc: `Px = ${P} × sin(${angulo}°) = <strong>${Ppx} N</strong> (paralela al plano, cuesta abajo)<br>Py = ${P} × cos(${angulo}°) = <strong>${Ppy} N</strong> (perpendicular al plano, en la dirección de la normal)`
+  });
+
+  pasos.push({
+    titulo: 'Fuerza Normal',
+    formula: 'N = Py',
+    calc: `Como no hay movimiento perpendicular al plano, N equilibra Py: N = <strong>${N} N</strong>`
+  });
+
+  if (conRoz) {
+    pasos.push({
+      titulo: 'Fuerza de rozamiento',
+      formula: 'Fr = μ · N',
+      calc: `Fr = ${mu} × ${N} = <strong>${Fr} N</strong> (actúa cuesta arriba, opuesta al movimiento)`
+    });
+  }
+
+  pasos.push({
+    titulo: 'Fuerza neta (2ª Ley de Newton)',
+    formula: conRoz ? 'F_neta = Px − Fr = m · a' : 'F_neta = Px = m · a',
+    calc: conRoz
+      ? `F_neta = ${Ppx} − ${Fr} = <strong>${Fnet} N</strong>`
+      : `F_neta = Px = ${Ppx} N`
+  });
+
+  pasos.push({
+    titulo: 'Despejar la aceleración',
+    formula: 'a = F_neta / m',
+    calc: `a = ${Fnet} / ${m} = <strong>${a} m/s²</strong>`
+  });
+
+  const pasosHTML = pasos.map((p, i) => `
+    <li class="paso">
+      <div class="paso-num">${i+1}</div>
+      <div class="paso-content">
+        <div class="paso-title">${p.titulo}</div>
+        <div class="paso-formula">${p.formula}</div>
+        <div class="paso-calc">${p.calc}</div>
+      </div>
+    </li>
+  `).join('');
+
+  document.getElementById('pasos').innerHTML = pasosHTML;
+  document.getElementById('resultado').textContent = `a = ${a} m/s²`;
+}
+
+function toggleSolucion() {
+  solVisible = !solVisible;
+  document.getElementById('solucion-panel').style.display = solVisible ? 'block' : 'none';
+  document.getElementById('btn-sol-label').textContent = solVisible ? 'Ocultar solución' : 'Ver solución';
+}
+
+function copiarEnunciado() {
+  const texto = document.getElementById('enunciado').textContent + ' ' + document.getElementById('pregunta').textContent;
+  navigator.clipboard.writeText(texto).then(() => alert('Enunciado copiado al portapapeles'));
+}
+
+generar();
+</script>
+</body>
+</html>
